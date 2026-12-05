@@ -16,20 +16,20 @@
   <id>org.fallow.PdfReader</id>
 
   <name>Fallow PDF Reader</name>
-  <summary>Read PDFs one page at a time, distraction free</summary>
+  <summary>Read PDFs and EPUBs one page at a time, distraction free</summary>
 
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
 
   <description>
     <p>
-      Fallow is a lightweight PDF reader for Linux desktops built with Python and
-      PySide6. It shows a single page at a time with fit-to-page magnification, so
-      reading a document never turns into scrolling a canvas.
+      Fallow is a lightweight PDF and EPUB reader for Linux desktops built with
+      Python and PySide6. It shows a single page at a time with fit-to-page
+      magnification, so reading a document never turns into scrolling a canvas.
     </p>
     <p>Features:</p>
     <ul>
-      <li>Open several documents at once, each in its own tab</li>
+      <li>Open PDFs and EPUBs, each in its own tab</li>
       <li>Restore the open tabs and the exact page position on the next launch</li>
       <li>Turn pages with the arrow keys, Page Up/Down, or the mouse wheel</li>
       <li>Dark mode for both the window and the rendered page</li>
@@ -61,11 +61,20 @@
   <provides>
     <binary>fallow</binary>
     <mediatype>application/pdf</mediatype>
+    <mediatype>application/epub+zip</mediatype>
   </provides>
 
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="0.15.0" date="2026-12-05">
+      <description>
+        <p>
+          Adds EPUB reading alongside PDFs, with the same tabs, navigation,
+          search, dark mode, bookmarks, notes, and session restore.
+        </p>
+      </description>
+    </release>
     <release version="0.14.4" date="2026-12-05">
       <description>
         <p>Adds an automated test suite for the reader's core behaviour.</p>

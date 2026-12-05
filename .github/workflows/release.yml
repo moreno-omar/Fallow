@@ -3,8 +3,8 @@ name: Release
 # Builds the three downloadable packages described in flatpak_appimage_build.md
 # and attaches them to a GitHub Release:
 #
-#   git tag v0.14.4
-#   git push origin v0.14.4
+#   git tag v0.15.0
+#   git push origin v0.15.0
 #
 # The tag's version (without the leading "v") names the AppImage and the
 # tarball, so the artifacts always match the release they ship with. The same
@@ -25,7 +25,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version tag to build and publish, e.g. v0.14.4"
+        description: "Version tag to build and publish, e.g. v0.15.0"
         required: true
         type: string
 

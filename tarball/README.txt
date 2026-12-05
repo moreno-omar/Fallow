@@ -1,14 +1,15 @@
 Fallow - portable Linux build
 =============================
 
-A one-page-at-a-time PDF reader. Everything it needs - the Python interpreter,
-Qt, PyMuPDF, numpy and the application - is inside this directory. The only
-runtime dependencies are glibc and the X11/Wayland client libraries.
+A one-page-at-a-time PDF and EPUB reader. Everything it needs - the Python
+interpreter, Qt, PyMuPDF, numpy and the application - is inside this directory.
+The only runtime dependencies are glibc and the X11/Wayland client libraries.
 
 Run it without installing anything:
 
     ./fallow
     ./fallow document.pdf
+    ./fallow book.epub
 
 Install it for the current user (adds a menu entry, an icon and a `fallow`
 command; no root, no build):

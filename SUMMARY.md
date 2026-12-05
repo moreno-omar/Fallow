@@ -19,6 +19,8 @@ This file is the index; the detail lives in the linked files.
 | 12 — Create Panel to View Notes | 2026-09-26 | [`26-09-26_phase12-notes-panel.md`](logs/26-09-26_phase12-notes-panel.md) |
 | 13 — Bookmarks (sidebar + SQLite library) | 2026-09-27 | [`26-09-27_phase13-bookmarks.md`](logs/26-09-27_phase13-bookmarks.md) |
 | 14 — Flatpak and AppImage | 2026-09-27 | [`2026-09-27_flatpak-appimage.md`](logs/2026-09-27_flatpak-appimage.md) |
+| 16 — Testing | 2026-12-05 | [`2026-12-05_phase16-tests.md`](logs/2026-12-05_phase16-tests.md) |
+| 17 — EPUB Reader | 2026-12-05 | [`2026-12-05_phase17-epub.md`](logs/2026-12-05_phase17-epub.md) |
 
 ## Other notes
 
@@ -30,7 +32,9 @@ This file is the index; the detail lives in the linked files.
 
 ## Status
 
-- Phases 1–14 are complete. Phase 13 established the SQLite storage layer
+- Phases 1–14 and 16–17 are complete; Phase 15 remains open. Phase 17 added EPUB
+  reading on top of the same viewer, with PyMuPDF reflow into stable virtual pages.
+- Phase 13 established the SQLite storage layer
   (`app/core/schema.sql`, `app/core/hashing.py`, `app/core/database.py`), turned the
   Phase 12 notes panel into the tabbed sidebar (`app/ui/sidebar.py`,
   `app/ui/bookmarks_panel.py`, `app/ui/main_window/sidebar.py`), and moved the `Ctrl+B`

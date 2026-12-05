@@ -3,10 +3,10 @@
 #
 #   appimage/build-appimage.sh
 #
-# Produces dist/Fallow-0.14.4-x86_64.AppImage - a single self-contained file:
+# Produces dist/Fallow-0.15.0-x86_64.AppImage - a single self-contained file:
 #
-#   chmod +x dist/Fallow-0.14.4-x86_64.AppImage
-#   ./dist/Fallow-0.14.4-x86_64.AppImage /path/to/document.pdf
+#   chmod +x dist/Fallow-0.15.0-x86_64.AppImage
+#   ./dist/Fallow-0.15.0-x86_64.AppImage /path/to/book.epub
 #
 # Set FALLOW_VERSION to name the image after a different version; the release
 # workflow uses the git tag so the file matches the release it belongs to.
@@ -31,7 +31,7 @@ source "${SCRIPT_DIR}/../packaging/stage-payload.sh"
 
 # Overridable so the release workflow can name the image after the git tag
 # (FALLOW_VERSION=0.15.0). Local builds keep the pinned value.
-VERSION="${FALLOW_VERSION:-0.14.4}"
+VERSION="${FALLOW_VERSION:-0.15.0}"
 
 APPDIR="${FALLOW_ROOT}/build/appimage/Fallow.AppDir"
 DIST_DIR="${FALLOW_ROOT}/dist"
@@ -49,7 +49,7 @@ echo
 echo "Built: ${IMAGE} ($(du -h "${IMAGE}" | cut -f1))"
 echo
 echo "Run it:"
-echo "  ${IMAGE} /path/to/document.pdf"
+echo "  ${IMAGE} /path/to/book.epub"
 echo
 echo "Optional desktop integration (adds a menu entry and an icon):"
 echo "  ${IMAGE} --appimage-extract-and-run  # or install it with AppImageLauncher"

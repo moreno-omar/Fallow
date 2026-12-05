@@ -1,10 +1,13 @@
 # Fallow
 
-A lightweight, distraction-free Linux PDF reader that saves your reading session, built with Python and PySide6.
+A lightweight, distraction-free Linux PDF and EPUB reader that saves your reading session, built with Python and PySide6.
 
 ![Fallow showing a document with the command palette open](https://raw.githubusercontent.com/moreno-omar/Fallow/main/fallow-screenshot.png)
 
 ## Features
+- **PDF and EPUB:** PDFs render page-for-page; EPUBs are reflowed into stable
+  pages by PyMuPDF, so tabs, search, bookmarks, notes, and session restore work
+  the same for both formats.
 - **Tabbed viewing:** Open multiple documents at once. The tab strip keeps five
   visible and moves the rest into an overflow menu, and `Ctrl+Shift+A` searches
   the open documents by title. Each tab's tooltip carries the full file path, so
@@ -12,7 +15,7 @@ A lightweight, distraction-free Linux PDF reader that saves your reading session
 - **Single-page view:** One page at a time, scaled to fit the window while
   keeping the aspect ratio. Magnify with `Ctrl` and the mouse wheel.
 - **Dark mode:** Applies a Nord-style palette to the window *and* inverts the
-  rendered page, so a white PDF does not glare in a dark room.
+  rendered page, so a white page does not glare in a dark room.
 - **Session restore:** Reopens the tabs you had and returns each one to the page
   you left it on, along with the theme you were using.
 - **Page navigation:** Arrow keys, `Page Up`/`Page Down`, and the mouse wheel turn
@@ -31,7 +34,7 @@ A lightweight, distraction-free Linux PDF reader that saves your reading session
 
 | Key | Action |
 |---|---|
-| `Ctrl+O` | Open a PDF |
+| `Ctrl+O` | Open a PDF or EPUB |
 | `Ctrl+W` | Close the current tab |
 | `Ctrl+Q` | Quit |
 | `Ctrl+F` | Find in the document (`Enter` for the next match, `Esc` to close) |
@@ -46,7 +49,7 @@ A lightweight, distraction-free Linux PDF reader that saves your reading session
 | `Delete` | Remove the selected bookmark (in the sidebar) |
 
 ## Non-Goals
-- PDF editing, annotating, or form-filling.
+- PDF or EPUB editing, annotating, or form-filling.
 - Cross-platform support (Linux only).
 - Continuous multi-page scrolling.
 
@@ -64,7 +67,7 @@ checkout, or a build step on the machine that installs it.
 Every tagged release carries all three packages plus a `SHA256SUMS` file, so grab
 what you want from the
 [releases page](https://github.com/moreno-omar/Fallow/releases) and replace
-`0.14.4` below with the release you downloaded.
+`0.15.0` below with the release you downloaded.
 
 The portable tarball installs for the current user - a menu entry, an icon and a
 `fallow` command, no root needed:
@@ -73,27 +76,28 @@ The portable tarball installs for the current user - a menu entry, an icon and a
 # in the folder you downloaded to
 sha256sum -c SHA256SUMS
 
-tar -xzf Fallow-0.14.4-x86_64.tar.gz
-cd Fallow-0.14.4-x86_64
+tar -xzf Fallow-0.15.0-x86_64.tar.gz
+cd Fallow-0.15.0-x86_64
 ./install.sh                  # add --prefix /usr/local with sudo for system-wide
 fallow document.pdf
+fallow book.epub
 ```
 
-It also runs straight out of the unpacked directory (`./fallow document.pdf`), and
+It also runs straight out of the unpacked directory (`./fallow book.epub`), and
 `~/.local/lib/fallow/uninstall.sh` removes it again while keeping your library,
 bookmarks and notes.
 
 The AppImage needs no installation at all:
 
 ```bash
-chmod +x Fallow-0.14.4-x86_64.AppImage
-./Fallow-0.14.4-x86_64.AppImage document.pdf
+chmod +x Fallow-0.15.0-x86_64.AppImage
+./Fallow-0.15.0-x86_64.AppImage document.pdf
 ```
 
 The Flatpak installs into the current user's Flatpak installation:
 
 ```bash
-flatpak install --user -y Fallow-0.14.4-x86_64.flatpak
+flatpak install --user -y Fallow-0.15.0-x86_64.flatpak
 flatpak run org.fallow.PdfReader document.pdf
 ```
 
@@ -105,8 +109,8 @@ first time - open something with `Ctrl+O` or pass it on the command line.
 The same three packages are built by one script each:
 
 ```bash
-bash tarball/build-tarball.sh      # -> dist/Fallow-0.14.4-x86_64.tar.gz
-bash appimage/build-appimage.sh    # -> dist/Fallow-0.14.4-x86_64.AppImage
+bash tarball/build-tarball.sh      # -> dist/Fallow-0.15.0-x86_64.tar.gz
+bash appimage/build-appimage.sh    # -> dist/Fallow-0.15.0-x86_64.AppImage
 bash flatpak/build-flatpak.sh      # -> build/flatpak/org.fallow.PdfReader.flatpak
 ```
 
@@ -141,7 +145,7 @@ python -m app.main
 
 ## Running the tests
 
-The suite is headless: it needs no display server, generates its own PDFs, and
+The suite is headless: it needs no display server, generates its own PDFs and EPUBs, and
 keeps every session, `QSettings` value, and library row inside a temporary
 directory. It never touches your real library or bookmarks.
 
@@ -177,7 +181,8 @@ status bar and runs with a temporary library rather than refusing to start.
 
 ## Future Roadmap
 - Markdown rendering and a preview pane for notes, which are plain text today.
-- Support for EPUB and comic formats (CBZ/CBR).
+- Support for comic formats (CBZ/CBR).
+- Width-adaptive EPUB reflow while keeping bookmarks and sessions stable.
 - Dual-page spread mode.
 - Configurable hotkeys.
 - Better UI

@@ -75,12 +75,20 @@ else
 fi
 
 echo "==> 3/4  Building the application into ${BUILD_DIR}"
+# rofiles-fuse keeps the build isolated from the host file system. Only fall
+# back to disabling it on hosts that do not ship the helper (for example a
+# minimal container), where flatpak-builder cannot mount it at all.
+BUILDER_ARGS=(
+    --user
+    --force-clean
+    --default-branch="${BRANCH}"
+    --repo="${BUILD_DIR}/repo"
+)
+if ! command -v rofiles-fuse >/dev/null 2>&1; then
+    BUILDER_ARGS+=(--disable-rofiles-fuse)
+fi
 LD_PRELOAD="${PRELOAD}" flatpak-builder \
-    --user \
-    --force-clean \
-    --disable-rofiles-fuse \
-    --default-branch="${BRANCH}" \
-    --repo="${BUILD_DIR}/repo" \
+    "${BUILDER_ARGS[@]}" \
     "${BUILD_DIR}/build-dir" \
     "${ROOT}/flatpak/${APP_ID}.yml"
 
