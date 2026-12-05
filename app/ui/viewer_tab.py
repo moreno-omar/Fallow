@@ -1,4 +1,4 @@
-"""Single-page PDF viewer widget."""
+"""Single-page document viewer widget for PDFs and EPUBs."""
 
 from pathlib import Path
 
@@ -10,8 +10,8 @@ from PySide6.QtWidgets import QLabel, QScrollArea, QVBoxLayout, QWidget
 from app.core.pdf_engine import RenderEngine
 
 
-class PDFViewerWidget(QWidget):
-    """Display the current PDF page and render it when the viewport needs it."""
+class DocumentViewerWidget(QWidget):
+    """Display the current document page and render it when the viewport needs it."""
 
     page_changed = Signal(int, int)
     zoom_changed = Signal(float)
@@ -221,7 +221,7 @@ class PDFViewerWidget(QWidget):
             self.render_current_page()
 
     def dispose(self) -> None:
-        """Release the PDF document when this viewer is removed from a tab."""
+        """Release the document when this viewer is removed from a tab."""
         if not self._disposed:
             self.engine.close()
             self._disposed = True

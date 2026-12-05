@@ -10,7 +10,7 @@ Three small pieces keep the tab strip usable once many documents are open:
 * :class:`TabSearchDialog` is the keyboard version of that list (``Ctrl+Shift+A``).
 
 The window owns the behaviour: these widgets only describe and report what the
-user picked, so nothing here knows how a tab is closed or how a PDF is rendered.
+user picked, so nothing here knows how a tab is closed or how a document is rendered.
 """
 
 from collections.abc import Callable, Sequence

@@ -2,10 +2,10 @@
 
 Identity model
 --------------
-A book is identified by ``(content_hash, hash_algo)`` -- the digest of the PDF's
+A book is identified by ``(content_hash, hash_algo)`` -- the digest of the book's
 bytes -- and never by its path. ``book_locations`` records the paths a book has
 been seen at, so renaming or moving a file keeps its notes and bookmarks
-attached. Two copies of the same PDF are therefore one book, on purpose.
+attached. Two copies of the same file are therefore one book, on purpose.
 
 Storage layout
 --------------
@@ -61,7 +61,7 @@ class SchemaVersionError(StorageError):
 
 @dataclass(frozen=True)
 class Book:
-    """One PDF, identified by the hash of its bytes."""
+    """One book, identified by the hash of its bytes."""
 
     id: int
     content_hash: str
@@ -131,7 +131,7 @@ def derive_note_title(body: str) -> str | None:
 def open_library(preferred_root: Path | None = None) -> tuple["Database", str | None]:
     """Return a usable library, degrading to a temporary one when needed.
 
-    A reader must still open a PDF on a locked-down machine, a read-only home, or
+    A reader must still open a book on a locked-down machine, a read-only home, or
     a full disk, so a failed initialisation falls back to a throwaway directory
     under the system temp folder instead of aborting the launch. The second value
     is the message to show the user, or ``None`` when the preferred location
@@ -249,7 +249,7 @@ class Database:
     ) -> int:
         """Register a file and return the id of the book whose bytes it holds.
 
-        The digest is of the file's contents, so a moved or renamed PDF (and any
+        The digest is of the file's contents, so a moved or renamed book (and any
         copy of it) resolves to the same book -- and therefore to the same notes
         and bookmarks. Repeated calls for an unchanged file are answered from a
         path/mtime/size cache, so a document is hashed once, not on every tab

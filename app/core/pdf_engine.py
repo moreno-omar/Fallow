@@ -8,9 +8,20 @@ import pymupdf
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage
 
+# Every entry point that accepts a path uses this set, so a new format only has
+# to be added here (plus its handling in RenderEngine) to become openable.
+SUPPORTED_DOCUMENT_SUFFIXES = frozenset({".pdf", ".epub"})
+
 
 class RenderEngine:
-    """Open a PDF and render one requested page to fit a viewport."""
+    """Open a PDF or EPUB and render one requested page to fit a viewport."""
+
+    # Reflowable EPUBs are laid out once at this virtual page size. Page numbers
+    # are part of the book's identity for bookmarks, notes and sessions, so the
+    # rectangle must not follow the window: resizing scales the rendered page
+    # instead of renumbering the book.
+    EPUB_PAGE_WIDTH = 816
+    EPUB_PAGE_HEIGHT = 1056
 
     # Search markers: passive matches stay subtle, the active match stands out.
     _highlight_color = {"light": (255, 235, 59), "dark": (136, 192, 208)}
@@ -29,6 +40,15 @@ class RenderEngine:
     def __init__(self, file_path: Path) -> None:
         self.file_path = file_path
         self.document = pymupdf.open(file_path)
+        # The file name is not trusted: a PDF renamed to .epub must keep its
+        # native pages, while a real EPUB has to be reflowed before any page
+        # count, outline, search or render call sees it.
+        metadata = self.document.metadata or {}
+        self.is_epub: bool = str(metadata.get("format", "")).upper() == "EPUB"
+        if self.is_epub:
+            self.document.layout(
+                rect=pymupdf.Rect(0, 0, self.EPUB_PAGE_WIDTH, self.EPUB_PAGE_HEIGHT)
+            )
 
     @property
     def page_count(self) -> int:
@@ -46,7 +66,7 @@ class RenderEngine:
         return self._metadata_value("author")
 
     def _metadata_value(self, key: str) -> str | None:
-        """Read one PDF metadata field, treating blank strings as absent.
+        """Read one document metadata field, treating blank strings as absent.
 
         PyMuPDF reports every field it knows about, defaulting the unknown ones
         to an empty string, so a blank value has to be normalised to ``None`` or
@@ -167,8 +187,9 @@ class RenderEngine:
 
         ``Document.make_bookmark`` converts a ``(chapter, page)`` location into an
         opaque pointer that can be resolved again with ``Document.find_bookmark``.
-        PDFs are single-chapter documents, so the chapter is always ``0``. Only the
-        pointer creation is scaffolded here; persistence lands in Phase 12.
+        The reader treats every document as a single chapter, so the chapter is
+        always ``0``. Only the pointer creation is scaffolded here; persistence
+        uses the library rather than PDF-native bookmarks.
         """
         if not 0 <= page_number < self.page_count:
             return None

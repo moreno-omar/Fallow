@@ -10,7 +10,7 @@ from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import QLabel, QLineEdit, QSizePolicy, QToolBar, QWidget
 
 from app.ui.main_window.bookmarks import BookmarksMixin
-from app.ui.viewer_tab import PDFViewerWidget
+from app.ui.viewer_tab import DocumentViewerWidget
 
 
 class NavigationMixin(BookmarksMixin):
@@ -46,7 +46,7 @@ class NavigationMixin(BookmarksMixin):
         self.bottom_bar.addWidget(self.page_status)
         self.bottom_bar.addWidget(right_spacer)
 
-    def connect_viewer(self, viewer: PDFViewerWidget) -> None:
+    def connect_viewer(self, viewer: DocumentViewerWidget) -> None:
         """Connect one viewer's page and zoom state to the window controls."""
         viewer.page_changed.connect(self.update_page_status)
         viewer.zoom_changed.connect(self.show_zoom)
@@ -58,7 +58,7 @@ class NavigationMixin(BookmarksMixin):
             self.page_status.clear()
             return
         viewer = self.tabs.widget(tab_index)
-        if isinstance(viewer, PDFViewerWidget):
+        if isinstance(viewer, DocumentViewerWidget):
             self.update_page_status(viewer.current_page, viewer.engine.page_count)
 
     def update_page_status(self, current_page: int, page_count: int) -> None:
@@ -83,10 +83,10 @@ class NavigationMixin(BookmarksMixin):
         self.page_input.setFocus()
         self.page_input.selectAll()
 
-    def current_viewer(self) -> PDFViewerWidget | None:
+    def current_viewer(self) -> DocumentViewerWidget | None:
         """Return the active document viewer, or ``None`` when no document is open."""
         viewer = self.tabs.currentWidget()
-        return viewer if isinstance(viewer, PDFViewerWidget) else None
+        return viewer if isinstance(viewer, DocumentViewerWidget) else None
 
     def next_page(self) -> None:
         """Advance the active document by one page."""

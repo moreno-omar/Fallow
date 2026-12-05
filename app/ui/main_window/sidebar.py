@@ -28,7 +28,7 @@ from PySide6.QtWidgets import QSplitter
 from app.ui.bookmarks_panel import OutlineEntry
 from app.ui.main_window.documents import DocumentsMixin
 from app.ui.sidebar import BOOKMARKS_TAB, NOTES_TAB, Sidebar
-from app.ui.viewer_tab import PDFViewerWidget
+from app.ui.viewer_tab import DocumentViewerWidget
 
 
 class SidebarMixin(DocumentsMixin):
@@ -41,7 +41,7 @@ class SidebarMixin(DocumentsMixin):
 
     # Pane geometry. Pixels unless the name says otherwise.
     SIDEBAR_MIN_WIDTH = 320
-    PDF_MIN_WIDTH = 400
+    VIEWER_MIN_WIDTH = 400
     SIDEBAR_DEFAULT_RATIO = 0.30
     SIDEBAR_DEFAULT_MIN = 360
     SIDEBAR_DEFAULT_MAX = 640
@@ -74,7 +74,7 @@ class SidebarMixin(DocumentsMixin):
         self.sidebar.currentChanged.connect(self.save_sidebar_tab)
         # The document pane keeps its own floor, so a drag can never squeeze a
         # page below a readable width, and it may not be collapsed away.
-        self.tabs.setMinimumWidth(self.PDF_MIN_WIDTH)
+        self.tabs.setMinimumWidth(self.VIEWER_MIN_WIDTH)
 
         self.sidebar_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.sidebar_splitter.addWidget(self.sidebar)
@@ -163,7 +163,7 @@ class SidebarMixin(DocumentsMixin):
         self.sidebar.bookmarks_panel.set_marks(self.database.bookmarks(book_id))
         self.reload_notes(book_id)
 
-    def outline_for_book(self, book_id: int, viewer: PDFViewerWidget) -> list[OutlineEntry]:
+    def outline_for_book(self, book_id: int, viewer: DocumentViewerWidget) -> list[OutlineEntry]:
         """Return a document's outline, asking PyMuPDF for it at most once per book.
 
         The cache is keyed by *book*, not by tab: content-hash identity means two
@@ -312,8 +312,8 @@ class SidebarMixin(DocumentsMixin):
         span = self.splitter_span()
         if span <= 0:
             # Not laid out yet; a self-consistent request is scaled on show.
-            span = width + self.PDF_MIN_WIDTH
-        document_width = max(span - width, self.PDF_MIN_WIDTH)
+            span = width + self.VIEWER_MIN_WIDTH
+        document_width = max(span - width, self.VIEWER_MIN_WIDTH)
         self.sidebar_splitter.setSizes([width, document_width])
         self._last_sidebar_width = width
 

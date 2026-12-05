@@ -50,7 +50,7 @@ class LibraryLocationDialog(QDialog):
         self.selected_root: Path | None = configured_root
 
         intro = QLabel(
-            "Notes and bookmarks live in a folder of their own, not inside the PDFs. "
+            "Notes and bookmarks live in a folder of their own, not inside the books. "
             "Choosing a different folder shows a different set of notes and marks: "
             "nothing is copied."
         )

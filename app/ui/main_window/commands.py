@@ -182,7 +182,7 @@ class CommandsMixin(SidebarMixin):
     def viewer_commands(self) -> list[Command]:
         """Return commands for the keys the active viewer handles itself.
 
-        Page turning lives in ``PDFViewerWidget`` as per-widget ``QShortcut``s,
+        Page turning lives in ``DocumentViewerWidget`` as per-widget ``QShortcut``s,
         so these entries are not visible in the menu bar and must be added here
         for the palette to advertise them.
         """

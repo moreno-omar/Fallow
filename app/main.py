@@ -1,4 +1,4 @@
-"""Application entrypoint for the Fallow PDF reader.
+"""Application entrypoint for the Fallow reader.
 
 All window behaviour lives in :mod:`app.ui.main_window`; this module only creates
 the ``QApplication``, works out which documents the caller asked for, opens the
@@ -11,22 +11,23 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QApplication
 
+from app.core.pdf_engine import SUPPORTED_DOCUMENT_SUFFIXES
 from app.ui.main_window import MainWindow
 
 
 def document_arguments(arguments: Sequence[str]) -> list[Path]:
-    """Return the existing PDFs named on the command line.
+    """Return the existing books named on the command line.
 
-    A file manager, ``flatpak run``, or an ``AppImage file.pdf`` launch all pass
+    A file manager, ``flatpak run``, or an ``AppImage file.epub`` launch all pass
     the documents to open as arguments, so the application has to read them.
-    Anything that is not a readable ``.pdf`` is ignored rather than fatal: a
-    desktop environment may hand over options or paths the reader cannot use, and
-    that must not stop it from starting.
+    Anything with an unsupported suffix is ignored rather than fatal: a desktop
+    environment may hand over options or paths the reader cannot use, and that
+    must not stop it from starting.
     """
     documents: list[Path] = []
     for argument in arguments:
         candidate = Path(argument).expanduser()
-        if candidate.suffix.lower() == ".pdf" and candidate.is_file():
+        if candidate.suffix.lower() in SUPPORTED_DOCUMENT_SUFFIXES and candidate.is_file():
             documents.append(candidate.resolve())
     return documents
 

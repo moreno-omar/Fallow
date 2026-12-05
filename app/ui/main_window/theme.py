@@ -1,12 +1,12 @@
 """Dark-mode theming for the window chrome and the rendered pages.
 
-The stylesheet colours only the Qt widgets; the PDF canvas is inverted by
+The stylesheet colours only the Qt widgets; the document canvas is inverted by
 ``RenderEngine`` when the viewer re-renders, which is why the theme toggle has to
 walk the open tabs here.
 """
 
 from app.ui.main_window.base import WindowBase
-from app.ui.viewer_tab import PDFViewerWidget
+from app.ui.viewer_tab import DocumentViewerWidget
 
 
 class ThemeMixin(WindowBase):
@@ -16,12 +16,12 @@ class ThemeMixin(WindowBase):
     """
 
     def set_dark_mode(self, enabled: bool) -> None:
-        """Apply the selected UI and PDF canvas theme."""
+        """Apply the selected UI and document canvas theme."""
         self.dark_mode = enabled
         self.apply_theme()
         for index in range(self.tabs.count()):
             viewer = self.tabs.widget(index)
-            if isinstance(viewer, PDFViewerWidget):
+            if isinstance(viewer, DocumentViewerWidget):
                 viewer.set_dark_mode(enabled)
         self.save_session()
 

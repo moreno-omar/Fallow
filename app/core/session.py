@@ -7,7 +7,7 @@ from typing import Any
 
 
 class SessionManager:
-    """Load and save validated PDF reader session state."""
+    """Load and save validated reader session state."""
 
     def __init__(self) -> None:
         config_home = os.environ.get("XDG_CONFIG_HOME")

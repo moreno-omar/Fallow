@@ -10,7 +10,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QLabel, QLineEdit, QToolBar
 
 from app.ui.main_window.theme import ThemeMixin
-from app.ui.viewer_tab import PDFViewerWidget
+from app.ui.viewer_tab import DocumentViewerWidget
 
 
 class FindMixin(ThemeMixin):
@@ -62,14 +62,14 @@ class FindMixin(ThemeMixin):
         self.find_input.clear()
         self.find_status.clear()
         viewer = self.tabs.currentWidget()
-        if isinstance(viewer, PDFViewerWidget):
+        if isinstance(viewer, DocumentViewerWidget):
             viewer.clear_find()
             viewer.focus_canvas()
 
     def find_next(self) -> None:
         """Search the active document for the text in the find field."""
         viewer = self.tabs.currentWidget()
-        if not isinstance(viewer, PDFViewerWidget):
+        if not isinstance(viewer, DocumentViewerWidget):
             return
         query = self.find_input.text().strip()
         if not query:

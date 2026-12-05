@@ -1,7 +1,7 @@
 """Content hashing used to identify a book independently of its path.
 
 A book is identified by the hash of its bytes, not by its file name, so moving
-or renaming a PDF keeps its notes and bookmarks attached (see
+or renaming a book keeps its notes and bookmarks attached (see
 :mod:`app.core.database`). The digest is always returned as lowercase hex so the
 value stored in SQLite is canonical and comparable with ``=``.
 """
@@ -19,7 +19,7 @@ _HASHERS: dict[str, Callable[[], "hashlib._Hash"]] = {
 # SHA-256 is the identity algorithm the phase specification asks for.
 DEFAULT_ALGORITHM = "sha256"
 
-# Read the file in blocks so hashing a large PDF does not load it into memory.
+# Read the file in blocks so hashing a large book does not load it into memory.
 _CHUNK_SIZE = 1024 * 1024
 
 

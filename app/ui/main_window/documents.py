@@ -1,6 +1,6 @@
 """Document lifecycle: opening files, closing tabs, and list-switching tabs.
 
-``add_pdf`` stays the only place that turns a path into a tab, so a restored
+``add_document`` stays the only place that turns a path into a tab, so a restored
 document, a file-picker choice, and a future drag-and-drop all get the same
 rendering, navigation, and session behaviour.
 """
@@ -8,13 +8,15 @@ rendering, navigation, and session behaviour.
 from functools import partial
 from pathlib import Path
 
+import pymupdf
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QDialog, QFileDialog
 
+from app.core.pdf_engine import SUPPORTED_DOCUMENT_SUFFIXES
 from app.ui.command_palette import Command
 from app.ui.document_tabs import TabEntry, TabSearchDialog
 from app.ui.main_window.navigation import NavigationMixin
-from app.ui.viewer_tab import PDFViewerWidget
+from app.ui.viewer_tab import DocumentViewerWidget
 
 
 class DocumentsMixin(NavigationMixin):
@@ -24,34 +26,47 @@ class DocumentsMixin(NavigationMixin):
     """
 
     def create_open_action(self) -> QAction:
-        """Create the action that opens a PDF file picker."""
+        """Create the action that opens the document file picker."""
         open_action = QAction("Open", self)
         open_action.setShortcut("Ctrl+O")
-        open_action.triggered.connect(self.open_pdf_dialog)
+        open_action.triggered.connect(self.open_document_dialog)
         return open_action
 
-    def open_pdf_dialog(self) -> None:
-        """Open a selected PDF in a new tab."""
+    def open_document_dialog(self) -> None:
+        """Open a selected PDF or EPUB in a new tab."""
         file_name, _ = QFileDialog.getOpenFileName(
             self,
-            "Open PDF",
+            "Open Book",
             str(Path.home()),
-            "PDF files (*.pdf);;All files (*)",
+            "Books (*.pdf *.epub);;PDF files (*.pdf);;EPUB files (*.epub);;All files (*)",
         )
         if not file_name:
             return
 
         file_path = Path(file_name).resolve()
-        if file_path.suffix.lower() != ".pdf" or not file_path.is_file():
+        if file_path.suffix.lower() not in SUPPORTED_DOCUMENT_SUFFIXES or not file_path.is_file():
             return
-        self.add_pdf(file_path, self.tab_title(file_path))
+        if not self.add_document(file_path, self.tab_title(file_path)):
+            return
         self.tabs.setCurrentIndex(self.tabs.count() - 1)
         self.update_tab_bar_visibility()
         self.save_session()
 
-    def add_pdf(self, file_path: Path, title: str, current_page: int = 0) -> None:
-        """Add a PDF viewer as a new document tab."""
-        viewer = PDFViewerWidget(file_path, self.dark_mode)
+    def add_document(self, file_path: Path, title: str, current_page: int = 0) -> bool:
+        """Add a PDF or EPUB viewer as a new document tab.
+
+        A book that cannot be opened is reported in the status bar and skipped.
+        A stale session entry or an unreadable file must not abort the launch,
+        and the window stays usable for the next document.
+        """
+        try:
+            viewer = DocumentViewerWidget(file_path, self.dark_mode)
+        except (pymupdf.FileDataError, pymupdf.FileNotFoundError, OSError) as error:
+            self.statusBar().showMessage(
+                f"Could not open {file_path.name}: {error}",
+                self.STATUS_TIMEOUT_MS,
+            )
+            return False
         viewer.current_page = min(current_page, viewer.engine.page_count - 1)
         self.connect_viewer(viewer)
         self.tabs.addTab(viewer, title)
@@ -61,28 +76,34 @@ class DocumentsMixin(NavigationMixin):
         self.tabs.setTabToolTip(self.tabs.count() - 1, str(file_path))
         if self.tabs.currentWidget() is viewer:
             self.update_page_controls(self.tabs.currentIndex())
+        return True
 
     @staticmethod
     def tab_title(file_path: Path) -> str:
-        """Create a readable tab title from a PDF filename."""
+        """Create a readable tab title from a document filename."""
         return file_path.stem.replace("-", " ").title()
 
     def add_sample_documents(self, repository_root: Path) -> None:
-        """Open the sample PDFs of a source checkout, skipping the missing ones.
+        """Open the sample books of a source checkout, skipping the missing ones.
 
         The samples sit next to the source and are excluded from version control
-        (``.gitignore`` lists ``*.pdf``), so a Flatpak, AppImage, or installed
-        build has none. Missing samples therefore leave the window empty rather
-        than failing to start, and the reader picks a document with ``Ctrl+O``.
+        (``.gitignore`` lists ``*.pdf`` and ``books/``), so a Flatpak, AppImage,
+        or installed build has none. Missing samples therefore leave the window
+        empty rather than failing to start, and the reader picks a document with
+        ``Ctrl+O``.
         """
         samples = (
-            ("alices-adventures-in-wonderland.pdf", "Alice"),
-            ("frankenstein.pdf", "Frankenstein"),
+            (Path("alices-adventures-in-wonderland.pdf"), "Alice"),
+            (Path("frankenstein.pdf"), "Frankenstein"),
+            (
+                Path("books") / "lewis-carroll_alices-adventures-in-wonderland_john-tenniel.epub",
+                "Alice (EPUB)",
+            ),
         )
-        for file_name, title in samples:
-            sample_path = repository_root / file_name
+        for relative_path, title in samples:
+            sample_path = repository_root / relative_path
             if sample_path.is_file():
-                self.add_pdf(sample_path, title)
+                self.add_document(sample_path, title)
 
     def close_current_tab(self) -> None:
         """Close the active document tab while keeping the window open."""
@@ -140,7 +161,7 @@ class DocumentsMixin(NavigationMixin):
         entries: list[TabEntry] = []
         for index in range(self.tabs.count()):
             viewer = self.tabs.widget(index)
-            if not isinstance(viewer, PDFViewerWidget):
+            if not isinstance(viewer, DocumentViewerWidget):
                 continue
             entries.append(
                 TabEntry(
