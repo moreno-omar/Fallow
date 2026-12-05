@@ -1,128 +1,102 @@
-# SPEC.md - Linux PDF Reader
+# SPEC.md — [16-01] Core Functionality Test Suite
 
-## Project Overview
-A lightweight, open-source Linux desktop document viewer written in Python. The application provides a focused, single-page reading experience for local PDF files with tabbed navigation, persistent reading sessions, and theme toggling.
+- **Status:** `VERIFIED`
+- **Branch:** `test/phase16-core-tests` (create from `development` after approval)
+- **Date:** `2026-12-05`
 
-- **Intended Users:** Linux desktop users who require a fast, distraction-free document reader for sequential reading without editing clutter.
-- **Problem Solved:** Most mainstream Linux viewers either carry heavy document-authoring dependencies, lack reliable multi-tab state restoration across restarts, or fail to provide a dedicated dark mode canvas inversion optimized for low-light reading.
+## 1. Intent & Scope
 
----
+- **Why:** Phase 16 exists to make refactoring safe. Today the core flows (session persistence, command dispatch, tab registry, library storage) are only covered by manual clicking, and `testing_plans.md` is a hand-run checklist. A small, fast, hermetic test suite lets a refactor prove it preserved behaviour before a release is cut.
+- **In Scope:**
+  - `pytest` + `pytest-qt` harness: offscreen Qt, isolated XDG config/data roots, generated PDF fixtures (no dependency on `books/`, which is git-ignored).
+  - Command palette: ranking/filtering, keyboard selection, deferred execution, and activation of representative actions.
+  - Tab Search: entry building from open tabs, filtering, hidden-tab reachability, and tab activation.
+  - Session persistence: `SessionManager` serialization/validation plus `MainWindow` save-on-close and restore-on-start.
+  - Core storage regression tests that the UI flows depend on: content-hash book identity, bookmarks, notes, schema initialisation, temporary-library fallback.
+  - Dev-only tooling and docs: `requirements-dev.txt`, `pytest.ini`, a PR/push CI test workflow, and a short README testing section.
+- **Non-Goals (Out of Scope):**
+  - Pixel/raster fidelity, dark-mode LUT maths, screenshot comparison, exact layout geometry.
+  - Driving native file dialogs or real modal `exec()` loops end-to-end.
+  - Packaging tests for AppImage, Flatpak, or the portable tarball.
+  - Coverage thresholds, benchmarks, mutation testing.
+  - EPUB support (Phase 17), schema v2 migrations, PostgreSQL.
+  - Behavioural changes to the application; the suite must describe current behaviour, not redesign it.
+- **Open Questions / Clarifications:**
+  - Resolved 2026-12-05: storage/hashing regression tests (AC-6) are **in scope**.
+  - Resolved 2026-12-05: add a separate push/PR `tests.yml` workflow; releases stay tag-only.
+  - Resolved 2026-12-05: pin exact versions from the first green local run (`pytest==9.2.0`, `pytest-qt==4.5.0`).
 
-## Required Behavior & User Experience
+## 2. Behavioral Requirements & Acceptance Criteria
 
-### 1. Document Display & Viewport
-- **Single Page View:** Displays one page at a time with strict single-page rendering.
-- **Fit-to-Page Magnification:** Automatically scales the active page Pixmap to fit within the viewport window dimensions while strictly maintaining the document aspect ratio. Page scale dynamically recalculates on viewport resize events.
+Every criterion must be testable against the running app / suite:
 
-### 2. Tabbed Document Navigation
-- **Multi-Tab Interface:** Allows multiple PDF documents to be open concurrently in individual tabs via a native tab widget.
-- **Independent Tab State:** Each tab maintains its own file path reference, current page index, total page count, and zoom/aspect cache.
-- **Tab Lifecycle:** Tabs can be opened via a file picker dialog or closed individually without terminating the application process.
+- [x] **AC-1 (session save):** Given two generated PDFs opened in a `MainWindow` with distinct current pages, a chosen active tab, and dark mode toggled off, when the window is closed, then `$XDG_CONFIG_HOME/linux-pdf-reader/session.json` contains both resolved paths, their zero-based `current_page` values, the `active_tab_index`, and `dark_mode: false`, and no `session.json.tmp` file is left behind.
+- [x] **AC-2 (session restore):** Given a saved `session.json`, when a new `MainWindow` starts with no command-line documents, then it reopens exactly those tabs at those pages with the saved active tab and theme; an entry whose file was deleted is dropped and the active index is clamped to the remaining tabs; a corrupt or schema-invalid session is ignored and the window starts empty instead of raising.
+- [x] **AC-3 (palette filtering):** Given the command list collected from the window's menus and viewer keys, when the user types `dm`, `dark`, or `ctrl+b`, then `Dark Mode` / `Bookmark Page` is ranked first; a query that matches nothing yields zero rows; an empty query keeps menu order and is capped at 8 rows; the `Command Palette` action itself is absent from its own list.
+- [x] **AC-4 (palette activation):** Given the palette is open and a command row is chosen, when the dialog is accepted (Enter or click), then the handler runs exactly once **after** `exec()` returns and produces the same observable effect as the menu action: dark mode flips, a bookmark row is written to the library, zoom changes, or the active page advances. When the dialog is rejected (Esc), no handler runs.
+- [x] **AC-5 (tab search):** Given 7 open documents (so the tab bar hides some), when Tab Search is queried by a document name, then the matching commands are the open documents, including tabs outside the 5-tab visible window (cap 20), and choosing one activates exactly that tab index while leaving every tab open. With no documents open, Tab Search does not open a dialog.
+- [x] **AC-6 (core storage):** Given real PDF files, when `ensure_book` is called for a copy and a renamed copy, then both resolve to the same book id, while different bytes yield a different id; bookmark toggle adds/removes a page and counts correctly; a note is created, retitled on body update, and deleted together with its Markdown file and empty book directory; calling `initialize()` twice on one root is a no-op; an unusable data root makes `open_library` return a temporary library plus the degraded-mode message.
+- [x] **AC-7 (harness quality):** Given a clean checkout with `.venv`, when `.venv/bin/python -m pytest` runs with `QT_QPA_PLATFORM=offscreen`, then the suite exits 0, requires no network, writes only under `tmp_path`, leaves no windows or temp libraries behind, and finishes in under ~60 s; importing `app.main` and constructing `MainWindow` still work unchanged.
 
-### 3. Page Turning & Input Controls
-- **Keyboard Navigation:**
-  - `Next Page`: `Right Arrow`, `Down Arrow`, or `Page Down`.
-  - `Previous Page`: `Left Arrow`, `Up Arrow`, or `Page Up`.
-- **Mouse Wheel Navigation:**
-  - `Scroll Down`: Increments to the next page.
-  - `Scroll Up`: Decrements to the previous page.
-  - Event debouncing / boundary checks ensure single page steps per discreet wheel detent and prevent out-of-range navigation at document boundaries.
+## 3. Technical Plan
 
-### 4. Theming (Dark Mode)
-- **UI Chrome:** Dark QSS stylesheet applying neutral dark tones (`#1e1e2e` / `#2b2b2b`) to tab bars, frame backgrounds, and borders.
-- **Page Content Inversion:** When dark mode is active, PyMuPDF pixmap color channels are inverted prior to rendering to prevent glaring white page backgrounds in low-light environments.
-- **Toggle Mechanism:** Accessible via keyboard shortcut (`Ctrl+D`) and a dedicated toolbar toggle button.
+- **Data / Schema Changes:** None. Tests create their own SQLite libraries and note directories under `tmp_path`; `schema.sql` and `PRAGMA user_version` stay at 1.
+- **Interfaces / Contracts:**
+  - **No production API changes.** Test seams are built exclusively with monkeypatching:
+    - `CommandPalette.exec` / `TabSearchDialog.exec` → fake that selects a row by query and returns `QDialog.DialogCode.Accepted`, so deferred-execution logic is exercised without a nested modal loop.
+    - `RenderEngine.render_page` → tiny `QImage` stub in window tests (control-flow tests, not pixels).
+    - `MainWindow.showMaximized` → no-op where window-manager work would only add flakiness.
+  - **New dev-only contract:** `python -m pytest` from the repository root must work with `QT_QPA_PLATFORM=offscreen`; `pytest.ini` sets `testpaths = tests` and quiet output.
+  - **Fixtures (in `tests/conftest.py`):**
+    - `isolated_xdg` (autouse): `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `HOME` point into `tmp_path`; every window fixture depends on it explicitly so Qt teardown runs before the env is restored.
+    - `sample_pdf` factory: writes a real multi-page PDF with PyMuPDF, unique text and metadata per document; returns its path.
+    - `window` factory: builds `MainWindow([...pdfs])`, registers it with `qtbot`, stubs rasterisation, and closes it during teardown.
+    - `accept_dialog(dialog_class, query)` helper: monkeypatches `exec` to select the best matching command and accept.
+  - **Test execution strategy:** local-first, CI as the gate.
+    - **Local (development loop):** `.venv/bin/python -m pytest` is the primary feedback loop — run the focused file while editing (`pytest tests/test_command_palette.py -q -x`) and the full suite before pushing. A desktop session can also run without `QT_QPA_PLATFORM=offscreen` for interactive debugging.
+    - **CI (enforcement):** `tests.yml` runs the same command on a clean runner for every push/PR, so a broken refactor cannot merge just because one developer's machine happens to have different libraries. CI is not the debugging loop: its install cost and queue time make it too slow for iteration, and offscreen failures are harder to inspect.
+    - Neither replaces the other; the suite is written to be hermetic so both paths execute the same tests.
+  - **Test inventory (new files):**
+    - `tests/test_command_palette.py` — AC-3/AC-4: `fuzzy_score` ordering and `-1` non-match, shortcut normalisation (`ctrl+b`), empty/no-match queries, palette excludes itself, Enter accepts, Esc rejects, one-shot execution, dark-mode/bookmark/zoom/page effects.
+    - `tests/test_tab_search.py` — AC-5: `tab_entries` titles/pages/active flag, filtering by name, hidden 6th/7th tab reachable, activation focuses the exact index, empty list is a no-op, deferred activation.
+    - `tests/test_session.py` — AC-1/AC-2: serializer round-trip with lightweight viewer stubs, atomic write, index clamping, invalid JSON/shape/dark-mode handling, missing files pruned, full `MainWindow` save → restore cycle and deleted-file restore.
+    - `tests/test_storage.py` — AC-6: content-hash identity across copy/rename, bookmark toggle, note lifecycle, schema idempotence, temporary fallback (with cleanup of the throwaway directory).
+- **Files to Create / Modify:**
+  - `SPEC.md` — this plan.
+  - `requirements-dev.txt` — `pytest`, `pytest-qt` (dev only; runtime `requirements.txt` unchanged).
+  - `pytest.ini` — `testpaths`, quiet defaults, no coverage gate.
+  - `tests/conftest.py` — offscreen env, XDG isolation, PDF and window factories, dialog helper.
+  - `tests/test_command_palette.py` — palette tests.
+  - `tests/test_tab_search.py` — tab search tests.
+  - `tests/test_session.py` — session tests.
+  - `tests/test_storage.py` — database/hashing tests.
+  - `.github/workflows/tests.yml` — push/PR job: Python 3.13, `pip install -r requirements.txt -r requirements-dev.txt`, Qt offscreen libs, `python -m pytest -q`.
+  - `README.md` — short "Running the tests" subsection under Build/Quickstart.
+  - `AGENTS.md` — replace the blanket "skip testing" default with "run the Phase 16 suite before refactors/releases; new tests are expected for core changes".
+  - `TASKS.md` — Phase 16 test tasks, marked complete during execution.
+- **Risks & Edge Cases:**
+  - **Qt without a display:** the offscreen platform still needs `libgl1`, `libegl1`, `libxkbcommon0`, `libdbus-1-3`, `libfontconfig1` in CI; install them before pytest.
+  - **Pinned PySide6 vs Python 3.14:** `requirements.txt` pins 6.11.2; if no wheel exists for the local 3.14 interpreter, create `.venv` with an available 3.12/3.13 (or approve a pin bump in both `requirements.txt` and `packaging/requirements-runtime.txt`). Do not silently change runtime pins inside this phase.
+  - **QSettings/session bleed between tests:** one test can leak sidebar layout or session state into another through the real config dir. The autouse XDG fixture plus window-fixture teardown ordering prevents it; a dedicated test asserts two fixtures resolve to different roots.
+  - **Modal loops:** never call real `exec()` in tests; the fake `exec` covers accept/reject and keeps the suite non-blocking.
+  - **Raster cost and geometry flakiness:** window tests stub `render_page`; the real engine is exercised only for `page_count`, `outline`, and `search_page`, never for pixel output.
+  - **Sample PDFs are git-ignored:** fixtures must generate documents, never read `books/` or repository-root PDFs.
+  - **Temp-library leak:** `open_library` fallback creates a directory under the system temp root; the fallback test removes it in `finally` (or a fixture), so the suite leaves nothing behind.
 
-### 5. Session Persistence
-- **State Capture:** Automatically saves session state upon application exit or document load/close.
-- **Session File Location:** Stored in compliance with the XDG Base Directory specification at `$XDG_CONFIG_HOME/linux-pdf-reader/session.json` (falling back to `~/.config/linux-pdf-reader/session.json`).
-- **Persisted Schema:**
-  - `active_tab_index`: Integer pointer to the tab active at exit.
-  - `dark_mode`: Boolean flag storing theme preference.
-  - `tabs`: Array of objects containing:
-    - `file_path`: Absolute path string.
-    - `current_page`: 0-indexed integer of the last viewed page.
-- **Session Recovery:** On startup, verifies file existence; existing files are restored to their exact recorded page positions, while missing/deleted files are pruned gracefully.
+## 4. Implementation Tasks
 
----
+Execute in order after `Status` is set to `APPROVED`:
 
-## Architecture & Major Components
+- [x] **T1:** Create `.venv`, install `requirements.txt` plus `requirements-dev.txt`, add `pytest.ini`, and confirm `pytest --collect-only` works offscreen.
+- [x] **T2:** Build `tests/conftest.py`: offscreen env before Qt import, autouse XDG isolation, generated-PDF factory, `MainWindow` factory with render stub, and the fake-`exec` helper.
+- [x] **T3:** Write command palette tests (fuzzy ranking, shortcut matching, Enter/Esc, deferred one-shot execution, dark-mode/bookmark/zoom/page effects).
+- [x] **T4:** Write Tab Search tests (entry metadata, filtering, hidden-tab reachability, exact tab activation, empty state).
+- [x] **T5:** Write session tests (serializer unit cases and full save-on-close/restore-on-start integration, including pruning and clamping).
+- [x] **T6:** Write storage/hashing regression tests (identity, bookmarks, notes, schema idempotence, temporary fallback).
+- [x] **T7:** Add `.github/workflows/tests.yml` and verify the exact CI command locally.
+- [x] **T8:** Update `README.md`, `AGENTS.md`, and `TASKS.md`; run the full suite, record verification output in this spec, and append the daily log entry under `logs/`.
 
-```
-+-------------------------------------------------------------+
-|                        CLI / Entrypoint                     |
-+-------------------------------------------------------------+
-                              |
-                              v
-+-------------------------------------------------------------+
-|                  MainWindow (PySide6 QMainWindow)           |
-|  - Manages QTabWidget, Shortcuts, Theme State, Resize Events |
-+-------------------------------------------------------------+
-         |                                           |
-         v                                           v
-+-----------------------+                 +---------------------+
-|    PDFViewerWidget    |                 |   SessionManager    |
-| (QScrollArea/QLabel)  |                 | (JSON Serialization)|
-| - Event Filter        |                 | - Load / Save State |
-| - Wheel / Key Routing |                 | - XDG Config Path   |
-+-----------------------+                 +---------------------+
-         |
-         v
-+-----------------------+
-|  RenderEngine (fitz)  |
-| - PyMuPDF Page Raster |
-| - Pixmap Inversion    |
-| - Scale Calculation   |
-+-----------------------+
-```
+## 5. Verification Evidence
 
-### Module Breakdown
-- **`app/main.py`:** Initializes the `QApplication`, parses optional initial CLI file arguments, and launches `MainWindow`.
-- **`app/ui/main_window.py`:** Primary window container managing the tab bar, keyboard shortcuts, menu/actions, and theme switching.
-- **`app/ui/viewer_tab.py`:** Individual tab container hosting the rendered page canvas, handling viewport resize recalculations and routing navigation events.
-- **`app/core/pdf_engine.py`:** PyMuPDF (`fitz`) interface responsible for opening document handles, querying page dimensions, extracting pixmaps, and performing color inversions.
-- **`app/core/session.py`:** Manages serialization and deserialization of application state to the local JSON configuration file.
-
----
-
-## Supported Tool & Dependency Versions
-- **Operating System:** Linux (tested on modern desktop environments running X11 or Wayland).
-- **Python Runtime:** Python `>= 3.10`
-- **Primary Dependencies:**
-  - `PySide6 >= 6.5.0` (Official Qt 6 Python bindings)
-  - `PyMuPDF >= 1.23.0` (High-performance PDF rendering engine)
-- **Standard Library Modules:** `pathlib`, `json`, `sys`, `os`, `argparse`
-
----
-
-## Security & Privacy Requirements
-- **Strictly Local & Offline:** The application does not instantiate network sockets, initiate HTTP/HTTPS requests, or embed telemetry tracking.
-- **File System Boundary:** Accesses only explicit file paths opened by the user via file picker dialog, CLI argument, or the saved session file.
-- **Defensive Deserialization:** The session manager validates all JSON types and verifies `pathlib.Path(file_path).is_file()` before dispatching file open calls to prevent crashes or unexpected state injection.
-
----
-
-## Non-Goals
-- **Document Editing:** No support for text edits, annotations, form entry, digital signatures, or page reordering.
-- **Cross-Platform Targeting:** No official builds, packaging, or compatibility workarounds for Microsoft Windows or Apple macOS.
-- **DRM & Monetization:** No licensing checks, locked features, account requirements, or paid subscription tiers.
-
-
----
-
-## Future Enhancements (Nice-to-Have)
-- Extended ebook container parsing (e.g., EPUB, CBZ/CBR via PyMuPDF).
-- Alternative view modes (dual-page side-by-side spread, continuous vertical ribbon).
-- Configurable shortcut bindings via JSON configuration.
-- Thumbnail sidebar navigation panel.
-- Continuous multi-page vertical scrolling is intentionally excluded in favor of single-page pagination.
-
----
-
-## Acceptance Criteria
-1. **Launch & Standalone Execution:** Application starts cleanly within a virtual environment on Linux without external runtime errors.
-2. **Tabbed Multi-Document Handling:** Users can open at least 5 different PDF documents across distinct tabs, switch between them, and close individual tabs.
-3. **Discrete Navigation:** Pressing navigation keys (`Left`/`Right`/`Up`/`Down`) or rolling the mouse wheel advances or rewinds the document by exactly one page at a time.
-4. **Magnification Fidelity:** PDF pages render crisply and automatically scale to fill the visible tab viewport without letterbox clipping or distortion.
-5. **Dark Mode Performance:** Switching dark mode toggles the Qt widget stylesheet and inverts the rendered PDF canvas colors within 100 milliseconds without reloading the document.
-6. **Session Restoration:** Quitting the application via `Ctrl+Q` or window close and subsequently relaunching it automatically reopens all previous documents at the exact page index where the user left off.
+- **Command Run:** `QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest`
+- **Result:** `41 passed in 1.06s` — all AC-1 through AC-7 are covered by `tests/test_session.py`, `tests/test_command_palette.py`, `tests/test_tab_search.py`, and `tests/test_storage.py`. The import smoke check `QT_QPA_PLATFORM=offscreen .venv/bin/python -c "import app.main; from app.ui.main_window import MainWindow"` also passed (`app imports ok`). T1–T7 were not yet run through GitHub Actions; `tests.yml` mirrors the locally verified command.

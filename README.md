@@ -64,7 +64,7 @@ checkout, or a build step on the machine that installs it.
 Every tagged release carries all three packages plus a `SHA256SUMS` file, so grab
 what you want from the
 [releases page](https://github.com/moreno-omar/Fallow/releases) and replace
-`0.14.3` below with the release you downloaded.
+`0.14.4` below with the release you downloaded.
 
 The portable tarball installs for the current user - a menu entry, an icon and a
 `fallow` command, no root needed:
@@ -73,8 +73,8 @@ The portable tarball installs for the current user - a menu entry, an icon and a
 # in the folder you downloaded to
 sha256sum -c SHA256SUMS
 
-tar -xzf Fallow-0.14.3-x86_64.tar.gz
-cd Fallow-0.14.3-x86_64
+tar -xzf Fallow-0.14.4-x86_64.tar.gz
+cd Fallow-0.14.4-x86_64
 ./install.sh                  # add --prefix /usr/local with sudo for system-wide
 fallow document.pdf
 ```
@@ -86,14 +86,14 @@ bookmarks and notes.
 The AppImage needs no installation at all:
 
 ```bash
-chmod +x Fallow-0.14.3-x86_64.AppImage
-./Fallow-0.14.3-x86_64.AppImage document.pdf
+chmod +x Fallow-0.14.4-x86_64.AppImage
+./Fallow-0.14.4-x86_64.AppImage document.pdf
 ```
 
 The Flatpak installs into the current user's Flatpak installation:
 
 ```bash
-flatpak install --user -y Fallow-0.14.3-x86_64.flatpak
+flatpak install --user -y Fallow-0.14.4-x86_64.flatpak
 flatpak run org.fallow.PdfReader document.pdf
 ```
 
@@ -105,8 +105,8 @@ first time - open something with `Ctrl+O` or pass it on the command line.
 The same three packages are built by one script each:
 
 ```bash
-bash tarball/build-tarball.sh      # -> dist/Fallow-0.14.3-x86_64.tar.gz
-bash appimage/build-appimage.sh    # -> dist/Fallow-0.14.3-x86_64.AppImage
+bash tarball/build-tarball.sh      # -> dist/Fallow-0.14.4-x86_64.tar.gz
+bash appimage/build-appimage.sh    # -> dist/Fallow-0.14.4-x86_64.AppImage
 bash flatpak/build-flatpak.sh      # -> build/flatpak/org.fallow.PdfReader.flatpak
 ```
 
@@ -138,6 +138,22 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python -m app.main
 ```
+
+## Running the tests
+
+The suite is headless: it needs no display server, generates its own PDFs, and
+keeps every session, `QSettings` value, and library row inside a temporary
+directory. It never touches your real library or bookmarks.
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -r requirements-dev.txt
+QT_QPA_PLATFORM=offscreen .venv/bin/python -m pytest
+```
+
+`pytest.ini` points at `tests/`. For quick iteration, run one file at a time
+(for example `.venv/bin/python -m pytest tests/test_command_palette.py -x`).
+CI runs the same full command on every push and pull request.
 
 ## Where your data lives
 

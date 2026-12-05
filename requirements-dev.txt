@@ -1,0 +1,4 @@
+# Development-only dependencies for the Phase 16 test suite.
+# Runtime packages stay in requirements.txt; this file is installed on top.
+pytest==9.2.0
+pytest-qt==4.5.0

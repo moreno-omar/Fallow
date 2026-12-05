@@ -47,3 +47,6 @@ local_settings.py
 general.log
 celerybeat-schedule
 azure-pipelines.yml
+
+# books to test
+books/
