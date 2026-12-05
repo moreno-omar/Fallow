@@ -6,7 +6,7 @@ AppImage and the tarball are packed from the same staged payload.
 
 | | Flatpak | AppImage | Portable tarball |
 |---|---|---|---|
-| Artifact | `build/flatpak/org.fallow.PdfReader.flatpak` (86 MB) | `dist/Fallow-0.14.3-x86_64.AppImage` (135 MB) | `dist/Fallow-0.14.3-x86_64.tar.gz` (149 MB) |
+| Artifact | `build/flatpak/org.fallow.PdfReader.flatpak` (86 MB) | `dist/Fallow-0.14.4-x86_64.AppImage` (135 MB) | `dist/Fallow-0.14.4-x86_64.tar.gz` (149 MB) |
 | Install | `flatpak install --user <file>` | `chmod +x` and run | unpack, then `./install.sh` (or run in place) |
 | Sandboxed | yes | no | no |
 | What it needs at runtime | `org.kde.Platform//6.11` + `io.qt.PySide.BaseApp//6.11` (its manifest pulls them in) | glibc and the X11/Wayland client libraries | the same as the AppImage |
@@ -155,7 +155,7 @@ Three flags matter and each one has a reason:
 
 ```bash
 bash appimage/build-appimage.sh
-./dist/Fallow-0.14.3-x86_64.AppImage                          # or: ... /path/to/document.pdf
+./dist/Fallow-0.14.4-x86_64.AppImage                          # or: ... /path/to/document.pdf
 ```
 
 ### What the script does
@@ -234,8 +234,8 @@ the metainfo only points at its published copy.
 
 ```bash
 bash tarball/build-tarball.sh
-tar -xzf dist/Fallow-0.14.3-x86_64.tar.gz
-cd Fallow-0.14.3-x86_64
+tar -xzf dist/Fallow-0.14.4-x86_64.tar.gz
+cd Fallow-0.14.4-x86_64
 ./install.sh              # or: ./fallow /path/to/document.pdf, with no install
 ```
 
@@ -535,18 +535,18 @@ produced on a clean machine rather than on whatever is in a working copy.
 # 1. The release notes read the metainfo's <release> entry, so write it first.
 #    Also bump VERSION in appimage/build-appimage.sh and tarball/build-tarball.sh.
 # 2. Commit, then tag and push.
-git tag v0.14.3
-git push origin v0.14.3
+git tag v0.14.4
+git push origin v0.14.4
 ```
 
 The tag's version drives everything from there:
 
 - the bundle job passes it to `build-appimage.sh` as `FALLOW_VERSION`, so the
-  image is named `Fallow-0.14.3-x86_64.AppImage`;
+  image is named `Fallow-0.14.4-x86_64.AppImage`;
 - the same job passes it to `build-tarball.sh --payload`, which packs the AppDir
-  it just staged into `Fallow-0.14.3-x86_64.tar.gz`;
+  it just staged into `Fallow-0.14.4-x86_64.tar.gz`;
 - the Flatpak job builds and smoke-tests inside a `fedora:44` container, then
-  copies the fixed-name bundle to `Fallow-0.14.3-x86_64.flatpak`;
+  copies the fixed-name bundle to `Fallow-0.14.4-x86_64.flatpak`;
 - the release job writes `SHA256SUMS`, creates or updates the GitHub Release for
   the tag, and attaches all four files.
 
