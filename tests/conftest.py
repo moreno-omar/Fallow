@@ -1,12 +1,13 @@
 """Shared fixtures for the Phase 16 test suite.
 
-Every test runs headless, against throwaway XDG directories, and with PDFs it
-generates itself. That keeps the suite independent of the developer's real
-library and of ``books/`` (which is git-ignored and absent from CI).
+Every test runs headless, against throwaway XDG directories, and with PDFs and
+EPUBs it generates itself. That keeps the suite independent of the developer's
+real library and of ``books/`` (which is git-ignored and absent from CI).
 """
 
 from __future__ import annotations
 
+import html
 import os
 
 # Must be set before Qt creates its platform integration.
@@ -15,6 +16,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from zipfile import ZIP_STORED, ZipFile
 
 import pymupdf
 import pytest
@@ -80,6 +82,87 @@ def make_pdf(tmp_path: Path) -> Callable[..., Path]:
             document.set_metadata({"title": title})
         document.save(path)
         document.close()
+        return path
+
+    return build
+
+
+@pytest.fixture
+def make_epub(tmp_path: Path) -> Callable[..., Path]:
+    """Return a factory that writes a minimal but valid EPUB 3 book.
+
+    The archive is built here rather than committed, so the suite never depends
+    on ``books/`` (which is git-ignored). Each chapter carries a unique marker
+    word, which lets a test find the post-reflow page it lands on.
+    """
+    counter = {"value": 0}
+
+    def build(
+        name: str | None = None,
+        chapters: int = 3,
+        title: str | None = None,
+        author: str = "Fixture Author",
+    ) -> Path:
+        counter["value"] += 1
+        number = counter["value"]
+        file_name = name or f"book-{number}"
+        path = tmp_path / f"{file_name}.epub"
+        book_title = title or f"Fixture Book {number}"
+
+        nav_items = "\n".join(
+            f'<li><a href="ch{index}.xhtml">Chapter {index}</a></li>'
+            for index in range(1, chapters + 1)
+        )
+        manifest_items = "\n".join(
+            f'<item id="ch{index}" href="ch{index}.xhtml" media-type="application/xhtml+xml"/>'
+            for index in range(1, chapters + 1)
+        )
+        spine_items = "\n".join(
+            f'<itemref idref="ch{index}"/>' for index in range(1, chapters + 1)
+        )
+        package = f"""<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="bookid">urn:uuid:00000000-0000-0000-0000-{number:012d}</dc:identifier>
+    <dc:title>{html.escape(book_title)}</dc:title>
+    <dc:language>en</dc:language>
+    <dc:creator>{html.escape(author)}</dc:creator>
+    <meta property="dcterms:modified">2026-01-01T00:00:00Z</meta>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    {manifest_items}
+  </manifest>
+  <spine>{spine_items}</spine>
+</package>"""
+        navigation = f"""<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+  <head><title>Contents</title></head>
+  <body><nav epub:type="toc"><ol>{nav_items}</ol></nav></body>
+</html>"""
+        container = """<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>"""
+
+        with ZipFile(path, "w") as archive:
+            archive.writestr("mimetype", "application/epub+zip", compress_type=ZIP_STORED)
+            archive.writestr("META-INF/container.xml", container)
+            archive.writestr("OEBPS/content.opf", package)
+            archive.writestr("OEBPS/nav.xhtml", navigation)
+            for index in range(1, chapters + 1):
+                body = " ".join(
+                    f"Sentence {index}-{sentence} of the fixture chapter with uniqueword{index}."
+                    for sentence in range(1, 61)
+                )
+                chapter = f"""<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head><title>Chapter {index}</title></head>
+  <body><h1>Chapter {index}</h1><p>{body}</p></body>
+</html>"""
+                archive.writestr(f"OEBPS/ch{index}.xhtml", chapter)
         return path
 
     return build
