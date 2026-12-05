@@ -8,8 +8,9 @@
 - **databases:** if for single user app, sqlite. Anything else, postgresql.
 
 ## Testing & Validation Rules
-- **Skip Testing by default:**  Do not write test files or run unit tests. Can write tests when refactoring or make a replacing tools. Like postgresql for sqlite, python pymupdf for pdfplumber.
-- **Manual Verification:** Rely strictly on direct script execution, CLI output checks, or dry-run validation logs to confirm code functionality.
+- **Local-first:** Run `.venv/bin/python -m pytest` before and after core changes; it is the regression gate for refactors and releases. CI runs the same command on every push and pull request.
+- **New tests:** Put tests for core behaviour (storage, session, command dispatch, tab handling) in `tests/`. Keep them hermetic: offscreen Qt, isolated XDG directories, generated PDFs, and no real modal `exec()` loops.
+- **Manual Verification:** For UI behaviour the suite does not cover (page rendering, layout, theming), confirm with direct script execution, CLI output checks, or a short manual run.
 
 ## Summary & Daily File Logging (`YYYY-MM-DD_summary.md`)
 Every new problem addressed and solved on a day (sudo or not) must be logged by appending a new section to the **end** of the dedicated daily summary file using the exact naming convention **`YYYY-MM-DD_summary.md`** (derived from the current system date) at the designated `logs/` directory. Replace `summary` with the actual subject that was worked on.
@@ -42,5 +43,5 @@ Every new problem addressed and solved on a day (sudo or not) must be logged by 
 - Keep frontend minimal. HTMX. alpine.js to show loading or progress. dark mode. Prefer css over javascript in regards to web design.
 - when you complete a task from `@TASKS.md`, mark it there as complete.
 
-## Important reading 
-- Read `@SPEC.md`, and `@ROADMAP.md`. Implement **Phase number** of the roadmap. Check `@TASKS.md` for the current sub-tasks to execute.
+## Phase Completions
+- Upon completing phases, create new release of Fallow app as app image and flatpak.

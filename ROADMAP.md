@@ -105,3 +105,20 @@
 ## Phase 15 : Markdown notes
 - **Goal**:
 - **Exit Criteria** :
+
+## Phase 16 : Testing
+- **Goal**: To create test to make it easy to refactor core functionality
+- **Exit Criteria** : Tests for activating actions with command palette, tab search, and saves session
+
+## Phase 17: epub reader
+- **Goal**: To be able to read epubs on Fallow using PyMupdf
+- treat the EPUB identically to a PDF—calculating exact page counts and rendering each page as a static image or layout box—use a document engine that handles reflowable layout natively.
+- **`PyMuPDF` (`fitz`)** (`pip install pymupdf`): PyMuPDF natively opens `.epub` files alongside `.pdf` files. You can call `doc.layout(rect=fitz.Rect(0, 0, width, height))` to force the EPUB to reflow into exact page dimensions, then iterate through `doc[page_number]` and render each page as a PNG/pixmap for your GUI (`Tkinter`, `PyQt`, `Kivy`, etc.).
+- **Exit Criteria** : `lewis-carroll_alices-adventures-in-wonderland_john-tenniel.epub` opens up in Fallow, can navigate as regular pdf.
+
+## Phase 18: select text
+- **Goal** : To be able to select text, copy it to clipboard, and highlight on book. Should offer 4 colors: green, yellow, red, blue. In a hue that will be good in both light and dark mode. Data should be saved in notes.
+- **Exit Criteria** : To select text, copy it, and do highlight. Shows up in notes.
+
+## Phase 19 : searchable notes
+- **Goal** : to be able to search notes one has about file on Fallow
